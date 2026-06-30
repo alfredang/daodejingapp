@@ -23,6 +23,28 @@ is good hygiene: *Users and Access → Integrations → App Store Connect API �
 > The app record must already exist on App Store Connect (the API cannot create apps). Use the
 > `app-store-submission` skill for the first manual submission; this skill automates the rest.
 
+## Fast path: upload a binary now via the ASC API (no CI round-trip)
+
+To get a build into App Store Connect **immediately from your Mac** — instead of waiting on a
+GitHub Actions run — use `upload_binary.sh`. It archives → exports an `app-store-connect` IPA →
+**uploads via `xcrun altool --apiKey`**, reusing the org ASC API key as the upload token (no
+Transporter/notarytool password). The build lands under the app's **TestFlight / Builds** tab a
+few minutes later; attach it to a version and submit (UI, or `ci_submit.py submit`).
+
+```bash
+# app record + App ID + "Apple Distribution" cert + "<Scheme> App Store" profile must already exist
+ASC_BUNDLE_ID=com.tertiaryinfotech.<app> \
+  bash ~/.claude/skills/ios-auto-release/scripts/upload_binary.sh
+# Optional overrides: SCHEME, PROFILE, SIGN_IDENTITY, ENTITLEMENTS (e.g. a no-iCloud
+# Local.entitlements), BUILD_NUMBER, SKIP_ARCHIVE=1 (re-export+upload an existing archive).
+```
+
+It auto-sources `org-credentials.env` + a project `.env`, signs **manually** with your
+distribution cert + App Store profile, stamps a unique UTC build number, and warns about the
+two most common `altool` rejections (missing **AppIcon** → 90022/90713) before the slow upload.
+Use this for first releases and one-off pushes; use the GitHub Actions workflow below to make it
+automatic on every push to `main`.
+
 ## What it does each push
 
 1. Selects **Xcode 26+** (App Store now rejects builds made with an older SDK).
@@ -90,6 +112,16 @@ Then `gh secret list --repo $REPO` should show all six. Trigger with a push or
   no-op on a first release (App Store allows "What's New" only on updates of an already-released app).
 - **App Privacy + age rating** are app-level and carry across versions — set once in the UI
   (see the `app-store-submission` skill); CI does not touch them.
+- **China mainland needs a publishing permit for any book/text content (Guideline 2.1).** Apps
+  that contain or display book, magazine, or scripture content — sutras, classics (道德经/金刚经),
+  Tang poems, song lyrics, religious texts — are rejected in China mainland without a China NPPA
+  **Internet Publishing License (网络出版服务许可证)**. A Singapore/foreign entity (Tertiary Infotech)
+  cannot obtain one, so **deselect China mainland up front**: *Pricing and Availability → App
+  Availability → Manage Availability → uncheck "China mainland" → Next → Confirm*. The app then
+  ships to every other territory and passes review; the choice is reversible if a permit is ever
+  obtained. Make this the **default for all Chinese-text / book-content apps** to avoid a rejection
+  round-trip. (This is an app-level availability setting, not a binary change — no rebuild needed;
+  after removing China, just resubmit the rejected version with **Update Review → Resubmit to App Review**.)
 
 ## Auto-install on your iPad on each release (local runner)
 
