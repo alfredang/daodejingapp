@@ -5,6 +5,14 @@ classical-Chinese text with plain-language explanations and **offline Mandarin t
 
 Built with **SwiftUI**, fully offline, collects no data, no account required.
 
+## Download
+
+**[Download 道德经 · Dao De Jing on the App Store](https://apps.apple.com/app/dao-de-jing-%E9%81%93%E5%BE%B7%E7%BB%8F/id6784239162)**
+
+<a href="https://apps.apple.com/app/dao-de-jing-%E9%81%93%E5%BE%B7%E7%BB%8F/id6784239162">
+  <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" height="52">
+</a>
+
 ![Dao De Jing — chapter list](screenshot.png)
 
 ## Features
